@@ -1,0 +1,102 @@
+<html>
+  <head>
+    <title>Simon</title>
+    <style>
+body {
+  background-color: #111;
+}
+
+.slice {
+  width: 200px;
+  height: 200px;
+  margin: 5px;
+  display: inline-block;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 0.05s;
+}
+
+.active {
+  opacity: 0.8;
+}
+    </style>
+  </head>
+  <body>
+    <script>
+let statusEl = document.createElement("div");
+statusEl.id = "status";
+document.body.appendChild(statusEl);
+
+let mainEl = document.createElement("div");
+document.body.appendChild(mainEl);
+
+let colors = ["green", "red", "yellow", "blue"];
+let keys = ["i", "o", "k", "l"];
+let radii = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
+
+for (let row = 0; row < 2; row++) {
+  let rowEl = document.createElement("div");
+  mainEl.appendChild(rowEl);
+
+  for (let col = 0; col < 2; col++) {
+    let ii = row * 2 + col;
+    let el = document.createElement("div");
+    let audio = () => new Audio(`simon${ii+1}.mp3`);
+
+    el.addEventListener("click", e => {
+      activate(ii, el, audio);
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key == keys[ii]) {
+        activate(ii, el, audio);
+      }
+    });
+
+    el.id = "slice" + ii;
+    el.style.backgroundColor = colors[ii];
+    el.classList.add("slice");
+    el.style["border" + radii[ii] + "Radius"] = "100%";
+    rowEl.appendChild(el);
+  }
+}
+
+const game = {
+  currentStep: 0,
+  chain: [],
+  addNewStep () {
+    let newStepIdx = Math.floor(Math.random() * 4);
+    this.chain.push(newStepIdx);
+  },
+  reset () {
+    this.currentStep = 0;
+    this.chain = [];
+    this.addNewStep();
+  },
+  tryStep (step) {
+    if (step == this.chain[this.currentStep]) {
+      this.currentStep++;
+      if (this.currentStep >= this.chain.length) {
+        this.currentStep = 0;
+        this.addNewStep();
+        (new Audio(`up.mp3`)).play();
+      }
+    } else {
+      this.currentStep = 0;
+    }
+  }
+}
+
+game.reset();
+
+function activate (ii, el, audio) {
+  el.classList.add("active");
+  setTimeout(() => {
+    el.classList.remove("active");
+  }, 100);
+  audio().play();
+  game.tryStep(ii);
+  statusEl.innerHTML = game.currentStep;
+}
+    </script>
+  </body>
+</html>
