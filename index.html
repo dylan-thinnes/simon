@@ -4,6 +4,7 @@
     <style>
 body {
   background-color: #111;
+  color: #eee;
 }
 
 .slice {
@@ -19,20 +20,42 @@ body {
 .active {
   opacity: 0.8;
 }
+
+#main {
+  position: relative;
+  display: inline-block;
+}
+
+#status {
+  position: absolute;
+  top: calc(50% - 40px);
+  left: calc(50% - 40px);
+  z-index: 1;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background-color: #111;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
     </style>
   </head>
   <body>
+    <div id="main">
+      <div id="status">
+      </div>
+    </div>
     <script>
-let statusEl = document.createElement("div");
-statusEl.id = "status";
-document.body.appendChild(statusEl);
-
-let mainEl = document.createElement("div");
-document.body.appendChild(mainEl);
+let mainEl = document.getElementById("main");
 
 let colors = ["green", "red", "yellow", "blue"];
 let keys = ["i", "o", "k", "l"];
 let radii = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
+let audios = (ii) => () => (new Audio(`simon${ii+1}.mp3`)).play();
+let els = [];
 
 for (let row = 0; row < 2; row++) {
   let rowEl = document.createElement("div");
@@ -41,14 +64,14 @@ for (let row = 0; row < 2; row++) {
   for (let col = 0; col < 2; col++) {
     let ii = row * 2 + col;
     let el = document.createElement("div");
-    let audio = () => new Audio(`simon${ii+1}.mp3`);
+    els.push(el);
 
     el.addEventListener("click", e => {
-      activate(ii, el, audio);
+      activate(ii);
     });
     document.addEventListener("keydown", e => {
       if (e.key == keys[ii]) {
-        activate(ii, el, audio);
+        activate(ii);
       }
     });
 
@@ -60,12 +83,19 @@ for (let row = 0; row < 2; row++) {
   }
 }
 
+let statusEl = document.createElement("div");
+statusEl.id = "status";
+statusEl.innerHTML = "Space to Start";
+mainEl.appendChild(statusEl);
+
 const game = {
   currentStep: 0,
   chain: [],
   addNewStep () {
     let newStepIdx = Math.floor(Math.random() * 4);
     this.chain.push(newStepIdx);
+    setTimeout(() => flash(newStepIdx), 300);
+    statusEl.innerHTML = `${game.currentStep} / ${game.chain.length}`;
   },
   reset () {
     this.currentStep = 0;
@@ -78,24 +108,39 @@ const game = {
       if (this.currentStep >= this.chain.length) {
         this.currentStep = 0;
         this.addNewStep();
-        (new Audio(`up.mp3`)).play();
+        //setTimeout(() => (new Audio(`up.mp3`)).play(), 100);
       }
     } else {
       this.currentStep = 0;
     }
-  }
+    statusEl.innerHTML = `${game.currentStep} / ${game.chain.length}`;
+  },
+  recap (ii) {
+    if (ii >= this.chain.length) return;
+    flash(this.chain[ii]);
+    setTimeout(() => this.recap(ii+1), 300);
+  },
 }
 
-game.reset();
+document.addEventListener("keydown", e => {
+  if (e.key == " ") {
+    game.reset();
+  } else if (e.key == "?") {
+    game.recap(0);
+  }
+});
 
-function activate (ii, el, audio) {
-  el.classList.add("active");
+function flash (ii) {
+  els[ii].classList.add("active");
   setTimeout(() => {
-    el.classList.remove("active");
+    els[ii].classList.remove("active");
   }, 100);
-  audio().play();
+  audios(ii)();
+}
+
+function activate (ii) {
+  flash(ii);
   game.tryStep(ii);
-  statusEl.innerHTML = game.currentStep;
 }
     </script>
   </body>
